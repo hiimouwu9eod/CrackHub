@@ -214,19 +214,30 @@ local function playMacro()
 	local token = PlayToken
 	Playing = true
 	print("[MacroPlayer] PLAY (" .. #steps .. " events)")
-	task.spawn(function()
-		local loops = 0
-		repeat
-			if not Playing or token ~= PlayToken then break end
-			loops += 1
-			playOnce(steps, token)
-			if not Opt.Loop then break end
-			if Opt.LoopCount > 0 and loops >= Opt.LoopCount then break end
-			task.wait(Opt.LoopDelay)
-		until not Playing or token ~= PlayToken
-		Playing = false
-		print("[MacroPlayer] done")
-	end)
+
+	local loops = 0
+	repeat
+		if not Playing or token ~= PlayToken then
+			break
+		end
+		loops += 1
+
+		local ok, err = pcall(playOnce, steps, token)
+		if not ok then
+			warn("[MacroPlayer] error:", err)
+		end
+
+		if not Opt.Loop then
+			break
+		end
+		if Opt.LoopCount > 0 and loops >= Opt.LoopCount then
+			break
+		end
+		task.wait(Opt.LoopDelay)
+	until not Playing or token ~= PlayToken
+
+	Playing = false
+	print("[MacroPlayer] done")
 end
 
 local function stopPlay()
@@ -235,15 +246,5 @@ local function stopPlay()
 	print("[MacroPlayer] stopped")
 end
 
-UIS.InputBegan:Connect(function(input, gp)
-	if gp then return end
-	if input.KeyCode == Enum.KeyCode.P then
-		playMacro()
-	elseif input.KeyCode == Enum.KeyCode.X then
-		stopPlay()
-	end
-end)
-
 playMacro()
-
-print("[MacroPlayer] loaded | playafter embedded | P=play X=stop")
+print("[MacroPlayer] loaded | playafter embedded")
